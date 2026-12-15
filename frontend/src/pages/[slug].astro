@@ -5,43 +5,42 @@ import { getPages } from '@/lib/payload';
 import type { Page } from '@/lib/payload-types';
 
 export async function getStaticPaths() {
-  try {
-    const pages = await getPages();
-    if (!pages || pages.length === 0) {
-      // Return a demo sample path if CMS is fresh and empty
-      return [
-        {
-          params: { slug: 'sample' },
-          props: {
-            page: {
-              id: 'demo',
-              title: 'Sample Page',
-              slug: 'sample',
-              hero: {
-                heading: 'This is a sample page fetched from Payload CMS',
-                subheading: 'Demonstration of Astro static site generation consuming typed Payload data.',
-                badge: 'Demo',
-              },
-              content: null,
-              seo: {
-                metaTitle: 'Sample Page - Web Template',
-                metaDescription: 'Static test page rendered with Astro and Payload CMS',
-              },
-              createdAt: new Date().toISOString(),
-              updatedAt: new Date().toISOString(),
-            } as unknown as Page,
-          },
-        },
-      ];
+  const pages = await getPages();
+  if (!pages || pages.length === 0) {
+    // Never publish the demo /sample page in production builds
+    if (import.meta.env.PROD) {
+      return [];
     }
-
-    return pages.map((page) => ({
-      params: { slug: page.slug },
-      props: { page },
-    }));
-  } catch (error) {
-    return [];
+    return [
+      {
+        params: { slug: 'sample' },
+        props: {
+          page: {
+            id: 'demo',
+            title: 'Sample Page',
+            slug: 'sample',
+            hero: {
+              heading: 'This is a sample page fetched from the CMS',
+              subheading: 'Demonstration of Astro static site generation consuming typed CMS data.',
+              badge: 'Demo',
+            },
+            content: null,
+            seo: {
+              metaTitle: 'Sample Page - Web Template',
+              metaDescription: 'Static test page rendered with Astro and CMS',
+            },
+            createdAt: new Date().toISOString(),
+            updatedAt: new Date().toISOString(),
+          } as unknown as Page,
+        },
+      },
+    ];
   }
+
+  return pages.map((page) => ({
+    params: { slug: page.slug },
+    props: { page },
+  }));
 }
 
 interface Props {
