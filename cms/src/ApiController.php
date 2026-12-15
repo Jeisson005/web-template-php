@@ -90,6 +90,34 @@ final class ApiController
                 $this->handleMedia($method, $sub, $extra);
             }
 
+            // Custom endpoints registered in config/endpoints.php (clean extension hook for child templates)
+            $endpointsFile = Bootstrap::baseDir() . '/config/endpoints.php';
+            if (is_file($endpointsFile)) {
+                $customEndpoints = require $endpointsFile;
+                $normalizedPath = '/' . trim($path, '/');
+                if (is_array($customEndpoints)) {
+                    foreach ($customEndpoints as $ep) {
+                        if (
+                            is_array($ep)
+                            && strtoupper((string) ($ep['method'] ?? '')) === $method
+                            && '/' . trim((string) ($ep['path'] ?? ''), '/') === $normalizedPath
+                            && is_callable($ep['handler'] ?? null)
+                        ) {
+                            ($ep['handler'])([
+                                'db' => $this->db,
+                                'auth' => $this->auth,
+                                'repo' => $this->repo,
+                                'storage' => $this->storage,
+                                'publisher' => $this->publisher,
+                                'body' => Bootstrap::readJsonBody(),
+                                'user' => $this->auth->currentUser(),
+                            ]);
+                            exit;
+                        }
+                    }
+                }
+            }
+
             // Generic schema-driven collections (pages, messages, and any custom collection in schema.php)
             if ($resource !== '' && $this->repo->getCollectionConfig($resource) !== null) {
                 $this->handleCollection($resource, $method, $sub);

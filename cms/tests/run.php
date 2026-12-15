@@ -210,6 +210,20 @@ test('SitePublisher records manual publish request and clears dirty status', fun
     assertSame('publishing', $publisher->status());
 });
 
+test('Auth::checkRateLimit and Bootstrap::originAllowed enforce limits cleanly', function () use ($auth): void {
+    assertTrue($auth->checkRateLimit('contact', '192.0.2.1', 2, 60));
+    assertTrue($auth->checkRateLimit('contact', '192.0.2.1', 2, 60));
+    assertTrue(!$auth->checkRateLimit('contact', '192.0.2.1', 2, 60), 'Third hit should be rate-limited');
+
+    putenv('FORMS_ALLOWED_ORIGINS=https://example.com,https://www.example.com');
+    $_SERVER['HTTP_ORIGIN'] = 'https://example.com';
+    assertTrue(Bootstrap::originAllowed());
+    $_SERVER['HTTP_ORIGIN'] = 'https://evil.test';
+    assertTrue(!Bootstrap::originAllowed());
+    putenv('FORMS_ALLOWED_ORIGINS=');
+    unset($_SERVER['HTTP_ORIGIN']);
+});
+
 // Cleanup temporary test artifacts
 $cleanup = static function (string $dir) use (&$cleanup): void {
     if (!is_dir($dir)) {

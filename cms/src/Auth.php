@@ -289,6 +289,31 @@ final class Auth
         return $token;
     }
 
+    /**
+     * Generic DB-backed sliding-window rate limiter reusable by custom endpoints (e.g. public forms).
+     * Returns true if allowed (and records the hit); false if the rate limit is exceeded.
+     */
+    public function checkRateLimit(string $scope, string $identifier, int $maxHits = 10, int $windowSeconds = 60): bool
+    {
+        $now = time();
+        $cutoff = $now - $windowSeconds;
+        $key = hash('sha256', "rl:{$scope}:{$identifier}");
+
+        $this->db->pdo()->prepare('DELETE FROM login_attempts WHERE key_hash = :key AND attempted_at < :cutoff')
+            ->execute([':key' => $key, ':cutoff' => $cutoff]);
+
+        $stmt = $this->db->pdo()->prepare('SELECT COUNT(*) FROM login_attempts WHERE key_hash = :key AND attempted_at >= :cutoff');
+        $stmt->execute([':key' => $key, ':cutoff' => $cutoff]);
+        if (((int) $stmt->fetchColumn()) >= $maxHits) {
+            return false;
+        }
+
+        $this->db->pdo()->prepare('INSERT INTO login_attempts (key_hash, attempted_at) VALUES (:key, :at)')
+            ->execute([':key' => $key, ':at' => $now]);
+
+        return true;
+    }
+
     private function formatUser(array $row, bool $includeTokenState = false): array
     {
         $user = [

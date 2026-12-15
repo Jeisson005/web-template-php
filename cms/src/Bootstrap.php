@@ -144,6 +144,27 @@ final class Bootstrap
         header('Access-Control-Allow-Headers: Content-Type, Authorization, X-CSRF-Token');
     }
 
+    /**
+     * Checks whether the HTTP Origin header matches an env-configured comma-separated allowlist.
+     * Returns true when the allowlist env var is empty (unrestricted).
+     */
+    public static function originAllowed(string $envKey = 'FORMS_ALLOWED_ORIGINS'): bool
+    {
+        $raw = trim((string) self::env($envKey, ''));
+        if ($raw === '') {
+            return true;
+        }
+        $allowed = array_values(array_filter(array_map(
+            static fn (string $o): string => rtrim(trim($o), '/'),
+            explode(',', $raw)
+        )));
+        if (empty($allowed)) {
+            return true;
+        }
+        $origin = rtrim((string) ($_SERVER['HTTP_ORIGIN'] ?? ''), '/');
+        return $origin !== '' && in_array($origin, $allowed, true);
+    }
+
     public static function json(array $payload, int $status = 200): never
     {
         http_response_code($status);
