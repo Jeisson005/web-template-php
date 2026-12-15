@@ -1,67 +1,35 @@
-# Payload Blank Template
+# Micro-CMS PHP (`cms/`)
 
-This template comes configured with the bare minimum to get started on anything you need.
+Ultra-lightweight, zero-framework, schema-driven PHP 8.1+ headless CMS designed as a drop-in PHP backend replacement for Payload CMS 3 on shared hosting / cPanel (under 30 files/inodes, zero `vendor/`, zero Node.js required in production).
 
-## Quick start
+## Key Features
 
-This template can be deployed directly from our Cloud hosting and it will setup MongoDB and cloud S3 object storage for media.
+- **Code-First Schema (`config/schema.php`)**: Declare collections, grouped fields, drafts, and public/private access in one file. REST API and Admin UI update automatically.
+- **Payload-Compatible REST API**: Returns `{ docs, totalDocs, limit, totalPages, page, ... }` and serializes Markdown content into Lexical-compatible AST so `frontend/` (Astro SSG) works without changes.
+- **Multi-Database via `DATABASE_URI`**: Embedded **SQLite** by default (`file:./data/cms.db`), or **MySQL** (`mysql://...`) / **PostgreSQL** (`postgres://...`) via PDO.
+- **Multi-Storage Media**: Local disk (`MEDIA_DIR`) by default with strict MIME allowlist and anti-PHP execution `.htaccess`, or native PHP **FTP** (`ext-ftp`).
+- **Customizable White-Label Admin (`/admin`)**: Configure `CMS_BRAND_NAME`, `CMS_ACCENT_COLOR`, `CMS_LOGO_URL`, or edit `public/custom.css`.
+- **Batch Static Publishing (`SitePublisher`)**: Dirty-state detection ("Unpublished changes"), manual **"Publish Site"** button, and latest-wins single pending queue (supports Bitbucket Pipelines, GitHub Actions, and generic webhooks).
 
-## Quick Start - local setup
+## Local Execution
 
-To spin up this template locally, follow these steps:
+```bash
+# Quick PHP built-in server (requires PHP 8.1+ with pdo_sqlite)
+php -S 0.0.0.0:3000 -t public public/index.php
 
-### Clone
+# Run integration tests
+php tests/run.php
 
-After you click the `Deploy` button above, you'll want to have standalone copy of this repo on your machine. If you've already cloned this repo, skip to [Development](#development).
+# CLI helper
+php bin/cli.php status
+```
 
-### Development
+## Shared Hosting / cPanel Deployment
 
-1. First [clone the repo](#clone) if you have not done so already
-2. `cd my-project && cp .env.example .env` to copy the example environment variables. You'll need to add the `MONGODB_URL` from your Cloud project to your `.env` if you want to use S3 storage and the MongoDB database that was created for you.
-
-3. `pnpm install && pnpm dev` to install dependencies and start the dev server
-4. open `http://localhost:3000` to open the app in your browser
-
-That's it! Changes made in `./src` will be reflected in your app. Follow the on-screen instructions to login and create your first admin user. Then check out [Production](#production) once you're ready to build and serve your app, and [Deployment](#deployment) when you're ready to go live.
-
-#### Docker (Optional)
-
-If you prefer to use Docker for local development instead of a local MongoDB instance, the provided docker-compose.yml file can be used.
-
-To do so, follow these steps:
-
-- Modify the `MONGODB_URL` in your `.env` file to `mongodb://127.0.0.1/<dbname>`
-- Modify the `docker-compose.yml` file's `MONGODB_URL` to match the above `<dbname>`
-- Run `docker-compose up` to start the database, optionally pass `-d` to run in the background.
-
-## How it works
-
-The Payload config is tailored specifically to the needs of most websites. It is pre-configured in the following ways:
-
-### Collections
-
-See the [Collections](https://payloadcms.com/docs/configuration/collections) docs for details on how to extend this functionality.
-
-- #### Users (Authentication)
-
-  Users are auth-enabled collections that have access to the admin panel.
-
-  For additional help, see the official [Auth Example](https://github.com/payloadcms/payload/tree/3.x/examples/auth) or the [Authentication](https://payloadcms.com/docs/authentication/overview#authentication-overview) docs.
-
-- #### Media
-
-  This is the uploads enabled collection. It features pre-configured sizes, focal point and manual resizing to help you manage your pictures.
-
-### Docker
-
-Alternatively, you can use [Docker](https://www.docker.com) to spin up this template locally. To do so, follow these steps:
-
-1. Follow [steps 1 and 2 from above](#development), the docker-compose file will automatically use the `.env` file in your project root
-1. Next run `docker-compose up`
-1. Follow [steps 4 and 5 from above](#development) to login and create your first admin user
-
-That's it! The Docker instance will help you get up and running quickly while also standardizing the development environment across your teams.
-
-## Questions
-
-If you have any issues or questions, reach out to us on [Discord](https://discord.com/invite/payload) or start a [GitHub discussion](https://github.com/payloadcms/payload/discussions).
+1. Upload the `cms/` folder to your PHP domain/subdomain (PHP 8.1+ with `pdo_sqlite` or `pdo_mysql`, `fileinfo`, `curl`).
+2. Point the domain document root to `cms/public` (or keep `cms/` as root — the root `.htaccess` blocks `src/`, `data/`, `config/`, `bin/`, and `.env`).
+3. Create `.env` from `.env.example` and visit `https://cms.yourdomain.com/admin` to complete the initial admin setup.
+4. *(Optional)* Add a 1-minute cPanel cron for queued latest-wins publishes:
+   ```cron
+   * * * * * cd /path/to/cms && [ -f data/site-publish.pending ] && /usr/local/bin/php bin/publish-pending.php >/dev/null 2>&1
+   ```

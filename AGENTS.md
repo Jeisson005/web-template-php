@@ -1,6 +1,6 @@
 # AGENTS.md: Operational Interface for AI Agents
 
-Operational commands, environmental constraints, and codebase conventions for automated agents working on this repository.
+Operational commands, environmental constraints, and codebase conventions for automated agents working on `web-template-php`.
 
 ---
 
@@ -8,49 +8,35 @@ Operational commands, environmental constraints, and codebase conventions for au
 
 | Action | Working Directory | Command | Notes |
 |---|---|---|---|
-| **Build Frontend** | `frontend/` | `npm run build` | Compiles Astro SSG and generates Pagefind search index in `dist/`. |
+| **Build Frontend** | `frontend/` | `npm run build` | Compiles Astro SSG against PHP CMS and generates Pagefind index in `dist/`. |
 | **Dev Frontend** | `frontend/` | `npm run dev` | Starts Astro dev server on `http://0.0.0.0:4321`. |
-| **Generate Types** | `cms/` | `npm run generate:types` | Updates `cms/src/payload-types.ts`. Must copy to `frontend/src/lib/`. |
-| **Dev CMS** | `cms/` | `npm run dev` | Starts Next.js/Payload server on `http://localhost:3000`. |
-| **Lint CMS** | `cms/` | `npm run lint` | ESLint check for CMS. |
-| **Test CMS** | `cms/` | `npm run test:int` | Runs Vitest integration suite. |
-| **Start Stack** | Root | `docker compose up -d` | Launches CMS and Web containers. |
-| **Rebuild Stack** | Root | `docker compose up -d --build` | Rebuilds and relaunches modified containers. |
-| **Stop Stack** | Root | `docker compose down` | Halts all containers without deleting data volumes. |
+| **Dev CMS (PHP)** | `cms/` | `php -S 0.0.0.0:3000 -t public public/index.php` | Runs PHP Micro-CMS locally without Docker (needs PHP 8.1+ & `pdo_sqlite`). |
+| **Test CMS** | `cms/` | `php tests/run.php` | Runs zero-dependency PHP integration suite. |
+| **CMS Status CLI** | `cms/` | `php bin/cli.php status` | Inspects DB driver, storage driver, user count, and publish status. |
+| **Start Stack** | Root | `docker compose up -d --build` | Launches PHP CMS (port 3000) and Astro Web (port 4321). |
+| **Stop Stack** | Root | `docker compose down` | Halts containers without deleting data volumes. |
 
 ---
 
 ## 2. Environment & Tooling Constraints
 
-- **Package Manager**: Use `npm` across all subdirectories. Do not introduce yarn, pnpm, or bun lockfiles unless instructed.
-- **Node Runtime**: Node.js 22 LTS (Alpine base in Docker).
-- **Paths & Imports**: Always use the `@/*` alias for imports inside `frontend/src/` (configured in `frontend/tsconfig.json`). Never use deep relative paths (`../../`).
+- **CMS Runtime**: PHP 8.1+ (Docker uses `php:8.3-apache`). Keep `cms/` framework-free with minimal inodes (no Laravel/Symfony/`vendor/` bloat).
+- **Frontend Runtime**: Node.js 22 LTS (`npm` only; do not introduce yarn/pnpm/bun lockfiles).
+- **Paths & Imports**: Use the `@/*` alias inside `frontend/src/`.
 
 ---
 
 ## 3. Mandatory Gotchas & Conventions
 
-1. **Schema Modifications**:
-   Whenever adding or changing fields in `cms/src/collections/` or `cms/src/globals/`:
-   ```bash
-   cd cms && npm run generate:types && cp src/payload-types.ts ../frontend/src/lib/payload-types.ts
-   ```
-2. **Database Engine Independence**:
-   Never hardcode SQLite-specific queries or drivers. The database adapter is chosen dynamically via `DATABASE_URI` in `cms/src/payload.config.ts`.
-3. **Zero Unnecessary Client JavaScript**:
-   All new UI components must be native `.astro` files. Do not apply hydration directives (`client:load`, `client:only`) unless user interaction strictly requires client-side execution.
+1. **Preserve Upstream Frontend Compatibility**:
+   `web-template-php` inherits `frontend/` from `Jeisson005/web-template`. Keep the PHP CMS REST contract (`/api/pages`, `/api/messages`, `/api/media`, `/api/trigger-build` + Lexical AST output) compatible so `git merge upstream/main` remains conflict-free.
+2. **Schema-First Collections**:
+   Add or modify collections in `cms/config/schema.php`. Both `/api/{collection}` and `/admin/collections/{collection}` adapt automatically.
+3. **Database Engine Independence**:
+   Never hardcode SQLite-only SQL outside `Database::ensureSchema()`. All queries must work across SQLite, MySQL, and PostgreSQL via PDO prepared statements.
 4. **Draft Resiliency**:
-   The `Pages` collection uses `versions: { drafts: true }`. In frontend fetchers, always filter by `where[_status][equals]=published` or inspect document status safely.
+   Public unauthenticated reads on draft-enabled collections MUST only return `published` entries.
 5. **No Per-Document Rebuild Hooks**:
-   Never trigger deployment webhooks on document save. Rebuilds are dispatched exclusively through the `Deploy` global or `POST /api/trigger-build`.
-6. **Centralized Configuration**:
-   Never hardcode `http://localhost:3000` or API endpoints in components. Always import from `@/lib/config`.
-
----
-
-## 4. Operational Loop & Task Status
-
-Use this section to record completed iterations and metrics during automated agent tasks:
-- **Last Verified Build**: Frontend SSG build passed (3 pages, Pagefind indexed in 0.02s).
-- **Service Availability**: CMS (port 3000) and Frontend (port 4321) responsive.
-- **Active Spec**: `specs/template-core/spec.md`.
+   Saving content only marks the dirty flag (`SitePublisher::markDirty()`). Static rebuilds are triggered exclusively via the manual **"Publish Site"** action or `POST /api/trigger-build`.
+6. **Zero Unnecessary Client JavaScript**:
+   Keep all Astro UI components native `.astro` files without hydration directives unless strictly required.

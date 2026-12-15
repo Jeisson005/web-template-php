@@ -1,40 +1,45 @@
 services:
-  # Capa de Contenido y Datos (CMS Headless con soporte SQLite / Postgres y Storage S3/Local)
+  # Content & API Layer (Ultra-lightweight Micro-CMS PHP 8.3 — zero Node in production)
   cms:
     build:
       context: ./cms
       dockerfile: Dockerfile
-    container_name: web-template-cms
+    container_name: web-template-php-cms
     restart: unless-stopped
     ports:
       - "3000:3000"
     environment:
-      - PORT=3000
-      - NODE_ENV=development
-      # Base de datos: SQLite por defecto (o poner postgresql://... para Postgres)
+      # Database: SQLite by default (or mysql://... / postgresql://...)
       - DATABASE_URI=${DATABASE_URI:-file:/app/data/cms.db}
-      - PAYLOAD_SECRET=${PAYLOAD_SECRET:-super-secret-payload-key-change-in-prod-12345}
+      - DATA_DIR=/app/data
       - MEDIA_DIR=/app/media
-      # Almacenamiento en nube (descomentar y definir para S3/R2)
-      # - S3_BUCKET=${S3_BUCKET}
-      # - S3_ACCESS_KEY_ID=${S3_ACCESS_KEY_ID}
-      # - S3_SECRET_ACCESS_KEY=${S3_SECRET_ACCESS_KEY}
-      # - S3_REGION=${S3_REGION}
-      # - S3_ENDPOINT=${S3_ENDPOINT}
-      # Hook global de compilación
+      - PUBLIC_CMS_URL=${PUBLIC_CMS_URL:-http://localhost:3000}
+      - PUBLIC_SITE_URL=${PUBLIC_SITE_URL:-http://localhost:4321}
+      # Optional initial admin bootstrap:
+      # - CMS_ADMIN_EMAIL=${CMS_ADMIN_EMAIL}
+      # - CMS_ADMIN_PASSWORD=${CMS_ADMIN_PASSWORD}
+      # Optional remote FTP media storage:
+      # - FTP_HOST=${FTP_HOST}
+      # - FTP_USER=${FTP_USER}
+      # - FTP_PASSWORD=${FTP_PASSWORD}
+      # Global rebuild webhook:
       # - BUILD_WEBHOOK_URL=${BUILD_WEBHOOK_URL}
+      # - BUILD_WEBHOOK_TOKEN=${BUILD_WEBHOOK_TOKEN}
     volumes:
+      - ./cms/config:/app/config
+      - ./cms/src:/app/src
+      - ./cms/public:/app/public
       - cms-data:/app/data
       - cms-media:/app/media
     networks:
       - web-template-net
 
-  # Capa de Generación y Renderizado (Frontend Astro SSG)
+  # Static Generation & Preview Layer (Astro SSG — Node used only at dev/build time)
   web:
     build:
       context: ./frontend
       dockerfile: Dockerfile
-    container_name: web-template-web
+    container_name: web-template-php-web
     restart: unless-stopped
     ports:
       - "4321:4321"

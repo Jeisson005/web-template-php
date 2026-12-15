@@ -1,7 +1,7 @@
-# Project Map: Web Template
+# Project Map: Web Template PHP
 
 ## 1. High-Level Vision
-This repository provides a minimalist, decoupled, and production-ready starter template for building modern websites (corporate portals, landing pages, blogs, and documentation). It pairs pure static site generation (SSG) with a flexible headless content management system, delivering optimal performance with zero runtime client-side JavaScript by default.
+`web-template-php` is the PHP-backend branch of `web-template`. It pairs **Astro Static Site Generation (SSG)** with a zero-framework, ultra-low-inode **Micro-CMS PHP** so production sites run entirely on standard PHP/Apache shared hosting (cPanel) with **no Node.js runtime in production**, while keeping `frontend/` 100% compatible with upstream `web-template`.
 
 ---
 
@@ -9,21 +9,18 @@ This repository provides a minimalist, decoupled, and production-ready starter t
 
 | Module | Location | Status | Description |
 |---|---|---|---|
-| **Core CMS** | `cms/` | **Stable** | Payload CMS 3 running on Next.js App Router with REST and GraphQL APIs. |
-| **Collections & Schemas** | `cms/src/collections/` | **Stable** | `Pages` (with draft support), `Media` (uploads), `Messages` (contact submissions), and `Users`. |
-| **Global Deployment Hook** | `cms/src/globals/Deploy.ts` | **Stable** | Centralized trigger to dispatch production rebuild webhooks. |
-| **Frontend SSG** | `frontend/` | **Stable** | Astro v5+ static site generator with native `.astro` components. |
-| **Design System** | `frontend/src/styles/` | **Stable** | Tailwind CSS v4 atomic utility styling with dark theme baseline. |
-| **Static Search** | `frontend/src/components/SearchModal.astro` | **Stable** | Zero-server search indexed post-build via Pagefind. |
-| **Asset Pipeline** | `cms/media/` & `frontend/src/lib/` | **Stable** | Local persistent storage with pre-configured S3 bucket and FTP compatibility. |
-| **i18n Localization** | CMS & Frontend Config | **Ready (Optional)** | English default with Spanish routing prepared without mandatory subpath prefixes. |
-| **Orchestration** | `docker-compose.yml` | **Stable** | Multi-container setup for CMS (port 3000) and Frontend (port 4321). |
+| **Micro-CMS Core** | `cms/src/` | **Stable** | Zero-dependency PHP 8.1+ headless CMS (< 30 files/inodes) with Payload-compatible REST API. |
+| **Declarative Schema** | `cms/config/schema.php` | **Stable** | Code-first definitions for `Pages` (with drafts & SEO), `Messages`, plus built-in `Media`, `Users`, and `Deploy`. |
+| **Admin UI** | `cms/src/AdminController.php` & `Views.php` | **Stable** | Self-contained, white-label `/admin` panel (setup, login, CSRF, rate limiting, CRUD, media library, publish bar). |
+| **Site Publisher** | `cms/src/SitePublisher.php` & `bin/publish-pending.php` | **Stable** | Manual batch publishing with dirty flag and latest-wins single pending queue (Bitbucket / GitHub / generic). |
+| **Frontend SSG** | `frontend/` | **Stable** | Astro v7 static site generator inherited from `web-template` with Tailwind CSS v4 and Pagefind. |
+| **Orchestration** | `docker-compose.yml` | **Stable** | Multi-container setup for PHP CMS (`php:8.3-apache`, port 3000) and Astro Frontend (port 4321). |
 
 ---
 
 ## 3. Global Technical Strategy
 
-- **Static Generation First**: The frontend compiles to pure HTML and CSS (`output: 'static'`). Client JavaScript is forbidden unless required for interactive widgets (e.g. search modal).
-- **Database Engine Agnostic**: Embedded SQLite by default for zero-setup execution, dynamically switching to PostgreSQL when a PostgreSQL connection string is detected in `DATABASE_URI`.
-- **Decoupled Asset Delivery**: Uploads are stored locally or in S3-compatible cloud storage, consumed directly via CDN or compiled into responsive formats at build time with `astro:assets`.
-- **Centralized Deployment Lifecycle**: Content edits do not trigger automatic per-document builds. Site compilation is initiated in batches through the CMS deployment action or CI/CD pipelines.
+- **Zero Node.js in Production**: Node 22 runs only during CI/local Astro builds. Production serves pure static HTML/CSS/JS plus lightweight PHP 8.1+.
+- **Ultra-Low Inode Footprint**: Zero heavy frameworks or `vendor/` trees in `cms/` — ideal for cPanel shared hosting accounts hosting multiple sites.
+- **Database Engine Agnostic**: Embedded SQLite by default, dynamically switching to MySQL or PostgreSQL via `DATABASE_URI`.
+- **Clean Upstream Inheritance**: Because `cms/` preserves the exact `/api/*` JSON contract and Lexical AST shape expected by `frontend/`, improvements from `Jeisson005/web-template` merge cleanly into `web-template-php`.

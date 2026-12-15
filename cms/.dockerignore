@@ -1,7 +1,8 @@
-node_modules
-.next
 .git
-*.db
-*.db-journal
-dist
-npm-debug.log*
+.env
+data/*.db*
+data/*.sqlite*
+data/site-publish.*
+media/*
+!media/.gitkeep
+!data/.gitkeep

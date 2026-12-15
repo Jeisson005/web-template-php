@@ -1,0 +1,22 @@
+# Apache / cPanel protection when hosting cms/ as document root
+Options -Indexes
+
+# Block direct HTTP access to internal source, config, SQLite DB, and env files
+<FilesMatch "(^\.env|\.db$|\.db-wal$|\.db-shm$|\.sqlite|composer\.(json|lock)|Dockerfile)">
+  Require all denied
+</FilesMatch>
+
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+
+  # Pass Authorization header to PHP
+  RewriteCond %{HTTP:Authorization} .
+  RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
+
+  # Block internal directories
+  RewriteRule ^(src|config|data|bin|tests|media)/ - [F,L]
+
+  # Forward everything else to public/index.php
+  RewriteCond %{REQUEST_URI} !^/public/
+  RewriteRule ^(.*)$ public/$1 [L]
+</IfModule>

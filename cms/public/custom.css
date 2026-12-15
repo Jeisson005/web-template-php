@@ -1,0 +1,10 @@
+/*
+ * Custom Admin Panel Styling Override
+ * Equivalent to Payload's custom.scss — override CSS variables or selectors freely.
+ *
+ * Example:
+ * :root {
+ *   --accent: #3b82f6;
+ *   --bg: #050a18;
+ * }
+ */

@@ -1,62 +1,62 @@
 version: "1.0"
 project:
-  name: "web-template"
-  description: "Minimalist multipurpose static template powered by Astro SSG and Payload CMS 3"
-  repository: "local"
+  name: "web-template-php"
+  description: "Ultra-lightweight multipurpose static website template powered by Astro SSG and Micro-CMS PHP (zero Node.js in production)"
+  upstream: "https://github.com/Jeisson005/web-template"
 
 stack:
   cms:
-    framework: "Payload CMS v3"
-    runtime: "Node.js 22 (Alpine)"
+    framework: "Micro-CMS PHP (zero-framework, schema-driven)"
+    runtime: "PHP 8.1+ (Apache / PHP-FPM / cPanel)"
+    inodes: "< 30 files (zero vendor/ directory)"
     database:
       default: "sqlite"
       supported:
-        - "sqlite (@payloadcms/db-sqlite)"
-        - "postgres (@payloadcms/db-postgres)"
-        - "mongodb (@payloadcms/db-mongodb)"
+        - "sqlite (PDO SQLite)"
+        - "mysql (PDO MySQL)"
+        - "postgres (PDO PostgreSQL)"
       switch_mechanism: "DATABASE_URI environment variable"
     storage:
       default: "local"
       supported:
-        - "local (Persistent volume at /app/media)"
-        - "s3 / r2 / minio (@payloadcms/storage-s3)"
-        - "ftp (Remote volume mount or upload hook)"
+        - "local (Persistent directory at MEDIA_DIR)"
+        - "ftp (Native PHP ext-ftp)"
     port: 3000
     host_port: 3000
     admin_route: "/admin"
     api_route: "/api"
     features:
-      - "Multi-database support"
-      - "Multi-storage asset handling"
-      - "Global deployment trigger (Deploy Global)"
-      - "Optional i18n localization"
-      - "Strict TypeScript types generation"
-  
+      - "Payload-compatible REST API contract (/api/pages, /api/messages, /api/media, /api/trigger-build)"
+      - "Declarative schema-driven collections (cms/config/schema.php)"
+      - "Markdown to Lexical AST serializer for drop-in Astro compatibility"
+      - "Manual batch publishing with latest-wins queue (SitePublisher)"
+      - "White-label Admin UI branding via env vars and public/custom.css"
+      - "Multi-database PDO adapter (SQLite / MySQL / PostgreSQL)"
+
   frontend:
     framework: "Astro"
-    mode: "static" # SSG
-    runtime: "Node.js 22 (Alpine)"
+    mode: "static" # SSG (Node used only at build time, never in production)
+    runtime: "Node.js 22 (build/dev only)"
     port: 4321
     host_port: 4321
     styling: "Tailwind CSS v4"
     search_engine: "Pagefind"
     sitemap: "@astrojs/sitemap"
     features:
-      - "0 KB client-side JS baseline"
-      - "Optional i18n routing without mandatory default prefix"
-      - "astro:assets automatic image compression at build time"
-      - "Native HTML forms posting to Payload endpoints"
+      - "0 KB client-side framework JS baseline"
+      - "100% inherited from upstream web-template without breaking changes"
+      - "Native HTML forms posting to /api/messages"
       - "Lexical HTML renderer integration"
 
 docker:
   compose_file: "docker-compose.yml"
   services:
     cms:
-      container_name: "web-template-cms"
+      container_name: "web-template-php-cms"
       ports:
         - "3000:3000"
     web:
-      container_name: "web-template-web"
+      container_name: "web-template-php-web"
       ports:
         - "4321:4321"
 
